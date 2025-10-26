@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>FoodBridge — Banco de Alimentos</title>
+<style>
+  :root{--bg:linear-gradient(135deg,#fffaf0,#ffe6c2);--accent:#ff6b35}
+  body{margin:0;font-family:Inter,Arial;background:var(--bg);color:#222}
+  header{background:var(--accent);color:#fff;padding:16px;text-align:center}
+  main{max-width:900px;margin:18px auto;padding:14px}
+  .card{background:#fff;padding:14px;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.06)}
+  form{display:flex;gap:8px;flex-wrap:wrap}
+  input,select,button{padding:10px;border-radius:8px;border:1px solid #eee;font-size:15px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+  .item{background:#f7fff7;padding:10px;border-radius:10px}
+  @media(max-width:700px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><h1>🍲 FoodBridge — Banco de Alimentos</h1></header>
+<main>
+  <div class="card">
+    <h3>Doar / Solicitar</h3>
+    <form id="donForm">
+      <input id="name" placeholder="Nome (doação/ONG)" required style="flex:1" />
+      <select id="type"><option value="doacao">Doação</option><option value="solicitacao">Solicitação</option></select>
+      <input id="qty" placeholder="Quantidade (ex: 10 pacotes)" required />
+      <input id="city" placeholder="Cidade/ Bairro" />
+      <button type="submit">Enviar</button>
+    </form>
+    <div style="margin-top:10px">
+      <input id="filterCity" placeholder="Filtrar por cidade/bairro" style="width:100%;padding:10px;border-radius:8px;border:1px solid #eee"/>
+    </div>
+    <div class="grid" id="list"></div>
+  </div>
+</main>
+
+<script>
+  const key="foodbridge_v1";
+  let list = JSON.parse(localStorage.getItem(key)||"null")||[
+    {id:1,name:"Mercado Solidário",type:"doacao",qty:"20kg arroz",city:"Centro"},
+    {id:2,name:"Família Silva",type:"solicitacao",qty:"5 cestas",city:"Vila Nova"}
+  ];
+  function save(){localStorage.setItem(key,JSON.stringify(list));}
+  const listEl=document.getElementById("list");
+  function render(filter=""){
+    listEl.innerHTML=""; const f=filter.toLowerCase();
+    list.filter(i=>!f||((i.city||"")+i.name+i.qty).toLowerCase().includes(f)).forEach(i=>{
+      const div=document.createElement("div");div.className="item";
+      div.innerHTML=`<strong>${i.type==="doacao"?"Doação":"Solicitação"}</strong><p>${i.name} — ${i.qty}</p><small>${i.city||'—'}</small>
+        <div style="margin-top:8px"><button data-id="${i.id}" class="claim">Confirmar</button> <button data-id="${i.id}" class="remove">Remover</button></div>`;
+      listEl.appendChild(div);
+    });
+    if(!listEl.innerHTML) listEl.innerHTML="<p style='color:#666'>Nenhuma doação/solicitação</p>";
+  }
+
+  document.getElementById("donForm").onsubmit = e=>{
+    e.preventDefault();
+    const name=document.getElementById("name").value.trim();
+    const type=document.getElementById("type").value;
+    const qty=document.getElementById("qty").value.trim();
+    const city=document.getElementById("city").value.trim();
+    const id=Date.now();
+    list.unshift({id,name,type,qty,city});
+    save(); render(document.getElementById("filterCity").value);
+    e.target.reset();
+  };
+
+  document.getElementById("filterCity").oninput = e=>render(e.target.value);
+
+  listEl.addEventListener("click", e=>{
+    if(e.target.matches(".remove")){
+      list = list.filter(i=>i.id!=e.target.dataset.id); save(); render(document.getElementById("filterCity").value);
+    }else if(e.target.matches(".claim")){
+      const id = +e.target.dataset.id;
+      const item = list.find(i=>i.id===id);
+      alert(`Confirme via comunidade a coleta/entrega de: ${item.name} — ${item.qty}`);
+    }
+  });
+
+  render();
+</script>
+</body>
+</html>
